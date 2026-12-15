@@ -108,3 +108,12 @@ foreach(LIBRARY IN LISTS CLIENT_DEPLOY_LIBRARIES)
         # install() requires a relative path hence:
         $<PATH:RELATIVE_PATH,$<TARGET_FILE_DIR:${CLIENT_BINARY}>,${CMAKE_BINARY_DIR}/$<CONFIG>>)
 endforeach()
+
+if(APPLE)
+  enable_language(OBJC)
+  target_sources(ioquake3 PRIVATE code/sdl/sdl_gcmouse.m code/sdl/sdl_gcmouse.h)
+  set_source_files_properties(code/sdl/sdl_gcmouse.m
+      PROPERTIES COMPILE_OPTIONS "-fobjc-arc")
+  target_compile_definitions(ioquake3 PRIVATE USE_GCMOUSE)
+  target_link_libraries(ioquake3 PRIVATE "-framework GameController")
+endif()

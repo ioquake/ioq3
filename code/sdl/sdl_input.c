@@ -20,6 +20,7 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 ===========================================================================
 */
 
+
 #ifdef USE_INTERNAL_SDL_HEADERS
 #	include "SDL.h"
 #else
@@ -58,6 +59,11 @@ static int vidRestartTime = 0;
 static int in_eventTime = 0;
 
 static SDL_Window *SDL_window = NULL;
+
+#ifdef USE_GCMOUSE
+#include "sdl_gcmouse.h"
+static cvar_t *in_gcmouse = NULL;
+#endif
 
 #define CTRL(a) ((a)-'a'+1)
 
@@ -353,6 +359,9 @@ static void IN_ActivateMouse( qboolean isFullscreen )
 	if( !mouseActive )
 	{
 		SDL_SetRelativeMouseMode( SDL_TRUE );
+#ifdef USE_GCMOUSE
+	IN_GCMouse_Reset();   // drop stale deltas (cf. the UE stale-delta bug)
+#endif
 		SDL_SetWindowGrab( SDL_window, SDL_TRUE );
 
 		IN_GobbleMotionEvents( );
@@ -1022,6 +1031,13 @@ static void IN_JoyMove( void )
 	stick_state.oldaxes = axes;
 }
 
+#ifdef USE_GCMOUSE
+static qboolean IN_UseGCMouse( void )
+{
+	return in_gcmouse && in_gcmouse->integer && IN_GCMouse_Available();
+}
+#endif
+
 /*
 ===============
 IN_ProcessEvents
@@ -1115,6 +1131,10 @@ static void IN_ProcessEvents( void )
 			case SDL_MOUSEMOTION:
 				if( mouseActive )
 				{
+#ifdef USE_GCMOUSE
+		if( IN_UseGCMouse() )
+			break;
+#endif
 					if( !e.motion.xrel && !e.motion.yrel )
 						break;
 					Com_QueueEvent( in_eventTime, SE_MOUSE, e.motion.xrel, e.motion.yrel, 0, NULL );
@@ -1229,6 +1249,15 @@ static void IN_ProcessEvents( void )
 				break;
 		}
 	}
+
+#ifdef USE_GCMOUSE
+	if( mouseActive && IN_UseGCMouse() )
+	{
+		int dx, dy;
+		if( IN_GCMouse_Poll( &dx, &dy ) )
+			Com_QueueEvent( in_eventTime, SE_MOUSE, dx, dy, 0, NULL );
+	}
+#endif
 }
 
 /*
@@ -1307,6 +1336,11 @@ void IN_Init( void *windowData )
 	in_joystick = Cvar_Get( "in_joystick", "0", CVAR_ARCHIVE|CVAR_LATCH );
 	in_joystickThreshold = Cvar_Get( "joy_threshold", "0.15", CVAR_ARCHIVE );
 
+#ifdef USE_GCMOUSE
+	in_gcmouse = Cvar_Get( "in_gcmouse", "1", CVAR_ARCHIVE );
+	IN_GCMouse_Init();
+#endif
+
 #if defined(PROTOCOL_HANDLER) && defined(__APPLE__)
 	SDL_EventState( SDL_DROPFILE, SDL_ENABLE );
 #endif
@@ -1335,6 +1369,10 @@ void IN_Shutdown( void )
 
 	IN_DeactivateMouse( Cvar_VariableIntegerValue( "r_fullscreen" ) != 0 );
 	mouseAvailable = qfalse;
+
+#ifdef USE_GCMOUSE
+	IN_GCMouse_Shutdown();
+#endif
 
 	IN_ShutdownJoystick( );
 
