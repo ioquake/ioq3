@@ -18,4 +18,6 @@ void IN_GCMouse_Reset(void);
  * Fractions are carried over. Returns non-zero if dx or dy is non-zero. */
 int  IN_GCMouse_Poll(int *dx, int *dy);
 
+void IN_MacSetHideMenuBar(int hide);
+
 #endif

@@ -1308,6 +1308,16 @@ void IN_Frame( void )
 	}
 }
 
+#ifdef USE_GCMOUSE
+static void IN_UpdateMenuBar( void )
+{
+	qboolean hide = Cvar_VariableIntegerValue( "r_fullscreen" ) == 0 &&
+	                Cvar_VariableIntegerValue( "r_noborder" ) != 0 &&
+	                Cvar_VariableIntegerValue( "r_mode" ) == -2;
+	IN_MacSetHideMenuBar( hide );
+}
+#endif
+
 /*
 ===============
 IN_Init
@@ -1339,6 +1349,7 @@ void IN_Init( void *windowData )
 #ifdef USE_GCMOUSE
 	in_gcmouse = Cvar_Get( "in_gcmouse", "1", CVAR_ARCHIVE );
 	IN_GCMouse_Init();
+	IN_UpdateMenuBar();
 #endif
 
 #if defined(PROTOCOL_HANDLER) && defined(__APPLE__)
@@ -1358,6 +1369,7 @@ void IN_Init( void *windowData )
 	Com_DPrintf( "------------------------------------\n" );
 }
 
+
 /*
 ===============
 IN_Shutdown
@@ -1371,6 +1383,7 @@ void IN_Shutdown( void )
 	mouseAvailable = qfalse;
 
 #ifdef USE_GCMOUSE
+	IN_MacSetHideMenuBar( 0 );
 	IN_GCMouse_Shutdown();
 #endif
 

@@ -9,6 +9,7 @@
  */
 #import <Foundation/Foundation.h>
 #import <GameController/GameController.h>
+#import <AppKit/AppKit.h>
 #include <os/lock.h>
 
 #include "sdl_gcmouse.h"
@@ -135,4 +136,14 @@ int IN_GCMouse_Poll(int *dx, int *dy)
 	*dx = ix;
 	*dy = iy;
 	return (ix != 0 || iy != 0);
+}
+
+void IN_MacSetHideMenuBar(int hide)
+{
+	@autoreleasepool {
+		NSApplicationPresentationOptions opts = NSApplicationPresentationDefault;
+		if (hide)
+			opts = NSApplicationPresentationHideDock | NSApplicationPresentationHideMenuBar;
+		[NSApp setPresentationOptions:opts];
+	}
 }
