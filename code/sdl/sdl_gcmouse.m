@@ -2,10 +2,6 @@
  * sdl_gcmouse.m - raw mouse input for ioq3 on macOS using GameController.framework.
  *
  * Build with ARC (-fobjc-arc), link -framework GameController, macOS 11+ API
- * (consider requiring 14+, as SDL3 does, because of reported MacBook trouble
- * with GCMouse on Monterey/Ventura).
- *
- * UNTESTED: written without access to a Mac. Verify against the SDK headers.
  */
 #import <Foundation/Foundation.h>
 #import <GameController/GameController.h>
@@ -29,17 +25,12 @@ static void GCM_Attach(GCMouse *mouse)
 	if (!mouse || !mouse.mouseInput)
 		return;
 
-	// Deliver on our own serial queue so we don't depend on the main run
-	// loop being serviced while SDL pumps events. (Verify the property
-	// exists in your SDK; if not, remove this line and rely on the default.)
 	mouse.handlerQueue = s_queue;
 
 	mouse.mouseInput.mouseMovedHandler = ^(GCMouseInput *input, float deltaX, float deltaY) {
 		(void)input;
 		os_unfair_lock_lock(&s_lock);
 		s_accumX += deltaX;
-		// GCMouse reports +Y as up; Quake/SDL expect +Y as down.
-		// VERIFY on hardware: if looking up pitches down, flip this sign.
 		s_accumY -= deltaY;
 		os_unfair_lock_unlock(&s_lock);
 	};
