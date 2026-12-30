@@ -547,10 +547,14 @@ char *StringContainsWord(char *str1, char *str2, int casesensitive)
 // Returns:					-
 // Changes Globals:		-
 //===========================================================================
-void StringReplaceWords(char *string, char *synonym, char *replacement)
+void StringReplaceWords(char *string, int size, char *synonym, char *replacement)
 {
-	char *str, *str2;
+	char *str, *str2, *endp;
+	int synonymlen, replacementlen, taillen;
 
+	synonymlen = strlen(synonym);
+	replacementlen = strlen(replacement);
+	endp = string + size;
 	//find the synonym in the string
 	str = StringContainsWord(string, synonym, qfalse);
 	//if the synonym occurred in the string
@@ -561,17 +565,19 @@ void StringReplaceWords(char *string, char *synonym, char *replacement)
 		str2 = StringContainsWord(string, replacement, qfalse);
 		while(str2)
 		{
-			if (str2 <= str && str < str2 + strlen(replacement)) break;
+			if (str2 <= str && str < str2 + replacementlen) break;
 			str2 = StringContainsWord(str2+1, replacement, qfalse);
 		} //end while
 		if (!str2)
 		{
-			memmove(str + strlen(replacement), str+strlen(synonym), strlen(str+strlen(synonym))+1);
+			taillen = strlen(str + synonymlen) + 1;
+			if (str + replacementlen + taillen > endp) break;
+			memmove(str + replacementlen, str + synonymlen, taillen);
 			//append the synonum replacement
-			Com_Memcpy(str, replacement, strlen(replacement));
+			Com_Memcpy(str, replacement, replacementlen);
 		} //end if
 		//find the next synonym in the string
-		str = StringContainsWord(str+strlen(replacement), synonym, qfalse);
+		str = StringContainsWord(str + replacementlen, synonym, qfalse);
 	} //end if
 } //end of the function StringReplaceWords
 //===========================================================================
@@ -774,7 +780,7 @@ bot_synonymlist_t *BotLoadSynonyms(char *filename)
 // Returns:					-
 // Changes Globals:		-
 //===========================================================================
-void BotReplaceSynonyms(char *string, unsigned long int context)
+void BotReplaceSynonyms(char *string, int size, unsigned long int context)
 {
 	bot_synonymlist_t *syn;
 	bot_synonym_t *synonym;
@@ -784,7 +790,7 @@ void BotReplaceSynonyms(char *string, unsigned long int context)
 		if (!(syn->context & context)) continue;
 		for (synonym = syn->firstsynonym->next; synonym; synonym = synonym->next)
 		{
-			StringReplaceWords(string, synonym->string, syn->firstsynonym->string);
+			StringReplaceWords(string, size, synonym->string, syn->firstsynonym->string);
 		} //end for
 	} //end for
 } //end of the function BotReplaceSynonyms
@@ -794,7 +800,7 @@ void BotReplaceSynonyms(char *string, unsigned long int context)
 // Returns:					-
 // Changes Globals:		-
 //===========================================================================
-void BotReplaceWeightedSynonyms(char *string, unsigned long int context)
+void BotReplaceWeightedSynonyms(char *string, int size, unsigned long int context)
 {
 	bot_synonymlist_t *syn;
 	bot_synonym_t *synonym, *replacement;
@@ -817,7 +823,7 @@ void BotReplaceWeightedSynonyms(char *string, unsigned long int context)
 		for (synonym = syn->firstsynonym; synonym; synonym = synonym->next)
 		{
 			if (synonym == replacement) continue;
-			StringReplaceWords(string, synonym->string, replacement->string);
+			StringReplaceWords(string, size, synonym->string, replacement->string);
 		} //end for
 	} //end for
 } //end of the function BotReplaceWeightedSynonyms
@@ -827,12 +833,14 @@ void BotReplaceWeightedSynonyms(char *string, unsigned long int context)
 // Returns:					-
 // Changes Globals:		-
 //===========================================================================
-void BotReplaceReplySynonyms(char *string, unsigned long int context)
+void BotReplaceReplySynonyms(char *string, int size, unsigned long int context)
 {
-	char *str1, *str2, *replacement;
+	char *str1, *str2, *replacement, *endp;
+	int replacementlen, taillen;
 	bot_synonymlist_t *syn;
 	bot_synonym_t *synonym;
 
+	endp = string + size;
 	for (str1 = string; *str1; )
 	{
 		//go to the start of the next word
@@ -853,10 +861,14 @@ void BotReplaceReplySynonyms(char *string, unsigned long int context)
 				str2 = StringContainsWord(str1, replacement, qfalse);
 				if (str2 && str2 == str1) continue;
 				//
-				memmove(str1 + strlen(replacement), str1+strlen(synonym->string),
-							strlen(str1+strlen(synonym->string)) + 1);
-				//append the synonum replacement
-				Com_Memcpy(str1, replacement, strlen(replacement));
+				replacementlen = strlen(replacement);
+				taillen = strlen(str1 + strlen(synonym->string)) + 1;
+				if (str1 + replacementlen + taillen <= endp)
+				{
+					memmove(str1 + replacementlen, str1 + strlen(synonym->string), taillen);
+					//append the synonum replacement
+					Com_Memcpy(str1, replacement, replacementlen);
+				}
 				//
 				break;
 			} //end for
@@ -2325,12 +2337,12 @@ int BotExpandChatMessage(char *outmessage, char *message, unsigned long mcontext
 						if (reply)
 						{
 							//replace the reply synonyms in the variables
-							BotReplaceReplySynonyms(temp, vcontext);
+							BotReplaceReplySynonyms(temp, sizeof(temp), vcontext);
 						} //end if
 						else 
 						{
 							//replace synonyms in the variable context
-							BotReplaceSynonyms(temp, vcontext);
+							BotReplaceSynonyms(temp, sizeof(temp), vcontext);
 						} //end else
 						//
 						if (len + strlen(temp) >= MAX_MESSAGE_SIZE)
@@ -2389,7 +2401,7 @@ int BotExpandChatMessage(char *outmessage, char *message, unsigned long mcontext
 	} //end while
 	outputbuf[len] = '\0';
 	//replace synonyms weighted in the message context
-	BotReplaceWeightedSynonyms(outputbuf, mcontext);
+	BotReplaceWeightedSynonyms(outputbuf, MAX_MESSAGE_SIZE, mcontext);
 	//return true if a random was expanded
 	return expansion;
 } //end of the function BotExpandChatMessage

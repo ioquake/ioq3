@@ -24,6 +24,7 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 #include "server.h"
 
 #include "../botlib/botlib.h"
+#include "../botlib/be_ai_chat.h"
 
 botlib_export_t	*botlib_export;
 
@@ -662,7 +663,8 @@ intptr_t SV_GameSystemCalls( intptr_t *args ) {
 		botlib_export->ai.UnifyWhiteSpaces( VMA(1) );
 		return 0;
 	case BOTLIB_AI_REPLACE_SYNONYMS:
-		botlib_export->ai.BotReplaceSynonyms( VMA(1), args[2] );
+		// The string can start partway into a message buffer, at an offset held in a char
+		botlib_export->ai.BotReplaceSynonyms( VMA(1), MAX_MESSAGE_SIZE - SCHAR_MAX, args[2] );
 		return 0;
 	case BOTLIB_AI_LOAD_CHAT_FILE:
 		return botlib_export->ai.BotLoadChatFile( args[1], VMA(2), VMA(3) );
