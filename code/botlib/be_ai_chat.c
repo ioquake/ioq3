@@ -2391,12 +2391,12 @@ int BotExpandChatMessage(char *outmessage, char *message, unsigned long mcontext
 		} //end if
 		else
 		{
-			outputbuf[len++] = *msgptr++;
-			if (len >= MAX_MESSAGE_SIZE)
+			if (len >= MAX_MESSAGE_SIZE - 1)
 			{
 				botimport.Print(PRT_ERROR, "BotConstructChat: message \"%s\" too long\n", message);
 				break;
 			} //end if
+			outputbuf[len++] = *msgptr++;
 		} //end else
 	} //end while
 	outputbuf[len] = '\0';
