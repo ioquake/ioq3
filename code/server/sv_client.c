@@ -470,6 +470,7 @@ void SV_DirectConnect( netadr_t from ) {
 //			// player might have are dropped
 //			VM_Call( gvm, GAME_CLIENT_DISCONNECT, newcl - svs.clients );
 			//
+			SV_FreeClient( newcl );
 			goto gotnewcl;
 		}
 	}
