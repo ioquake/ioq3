@@ -2880,7 +2880,7 @@ void CL_PacketEvent( netadr_t from, msg_t *msg ) {
 	// track the last message received so it can be returned in 
 	// client messages, allowing the server to detect a dropped
 	// gamestate
-	clc.serverMessageSequence = LittleLong( *(int *)msg->data );
+	clc.serverMessageSequence = clc.netchan.incomingSequence;
 
 	clc.lastPacketTime = cls.realtime;
 	CL_ParseServerMessage( msg );

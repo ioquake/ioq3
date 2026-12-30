@@ -382,15 +382,11 @@ qboolean Netchan_Process( netchan_t *chan, msg_t *msg ) {
 		}
 
 		// copy the full message over the partial fragment
-
-		// make sure the sequence number is still there
-		*(int *)msg->data = LittleLong( sequence );
-
-		Com_Memcpy( msg->data + 4, chan->fragmentBuffer, chan->fragmentLength );
-		msg->cursize = chan->fragmentLength + 4;
+		Com_Memcpy( msg->data, chan->fragmentBuffer, chan->fragmentLength );
+		msg->cursize = chan->fragmentLength;
 		chan->fragmentLength = 0;
-		msg->readcount = 4;	// past the sequence number
-		msg->bit = 32;	// past the sequence number
+		msg->readcount = 0;
+		msg->bit = 0;
 
 		// TTimo
 		// clients were not acking fragmented messages
