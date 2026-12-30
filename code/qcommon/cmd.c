@@ -206,12 +206,10 @@ void Cbuf_Execute (void)
 					else if (! in_slash_comment && text[i] == '/' && text[i+1] == '*')
 						in_star_comment = qtrue;
 					else if (in_star_comment && text[i] == '*' && text[i+1] == '/') {
+						// A block comment is not a command separator, so the
+						// command continues past it to the real line break
 						in_star_comment = qfalse;
-						// If we are in a star comment, then the part after it is valid
-						// Note: This will cause it to NUL out the terminating '/'
-						// but ExecuteString doesn't require it anyway.
 						i++;
-						break;
 					}
 				}
 				if (! in_slash_comment && ! in_star_comment && text[i] == ';')
@@ -480,6 +478,15 @@ void Cmd_Args_Sanitize(void)
 		while ((c = strpbrk(c, "\n\r;"))) {
 			*c = ' ';
 			++c;
+		}
+
+		// Target callvote specifically (the only known vanilla qvm vector)
+		// as otherwise normal chat would also get filtered
+		if (!Q_stricmp(Cmd_Argv(0), "callvote")) {
+			for (c = cmd_argv[i]; *c; c++) {
+				if (c[0] == '/' && (c[1] == '/' || c[1] == '*'))
+					*c = ' ';
+			}
 		}
 	}
 }
