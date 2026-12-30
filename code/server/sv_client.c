@@ -1498,15 +1498,55 @@ void SV_UserinfoChanged( client_t *cl ) {
 
 /*
 ==================
-SV_UpdateUserinfo_f
+SV_UserinfoRateLimited
 ==================
 */
-static void SV_UpdateUserinfo_f( client_t *cl ) {
-	Q_strncpyz( cl->userinfo, Cmd_Argv(1), sizeof(cl->userinfo) );
+static qboolean SV_UserinfoRateLimited( client_t *cl ) {
+	return cl->netchan.remoteAddress.type != NA_BOT && SVC_RateLimit( &cl->userinfoRateLimit, 5, 1000 );
+}
+
+/*
+==================
+SV_UpdateUserinfo
+==================
+*/
+static void SV_UpdateUserinfo( client_t *cl, const char *userinfo ) {
+	Q_strncpyz( cl->userinfo, userinfo, sizeof(cl->userinfo) );
+	cl->pendingUserinfo[0] = 0;
 
 	SV_UserinfoChanged( cl );
 	// call prog code to allow overrides
 	VM_Call( gvm, GAME_CLIENT_USERINFO_CHANGED, cl - svs.clients );
+}
+
+/*
+==================
+SV_UpdateUserinfo_f
+==================
+*/
+static void SV_UpdateUserinfo_f( client_t *cl ) {
+	if ( SV_UserinfoRateLimited( cl ) ) {
+		Q_strncpyz( cl->pendingUserinfo, Cmd_Argv(1), sizeof(cl->pendingUserinfo) );
+		return;
+	}
+
+	SV_UpdateUserinfo( cl, Cmd_Argv(1) );
+}
+
+/*
+==================
+SV_ApplyPendingUserinfo
+==================
+*/
+void SV_ApplyPendingUserinfo( void ) {
+	int			i;
+	client_t	*cl;
+
+	for ( i = 0, cl = svs.clients; i < sv_maxclients->integer; i++, cl++ ) {
+		if ( cl->state >= CS_CONNECTED && cl->pendingUserinfo[0] && !SV_UserinfoRateLimited( cl ) ) {
+			SV_UpdateUserinfo( cl, cl->pendingUserinfo );
+		}
+	}
 }
 
 
