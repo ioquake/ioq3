@@ -1874,6 +1874,15 @@ long FS_ReadFileDir(const char *qpath, void *searchPath, qboolean unpure, void *
 		return len;
 	}
 
+	// filter implausible values
+	if ( len < 0 || len >= INT_MAX ) {
+		if ( buffer ) {
+			*buffer = NULL;
+		}
+		FS_FCloseFile( h );
+		return -1;
+	}
+
 	fs_loadCount++;
 	fs_loadStack++;
 
