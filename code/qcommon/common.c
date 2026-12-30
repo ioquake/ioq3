@@ -965,6 +965,11 @@ void *Z_TagMalloc( int size, int tag ) {
 		zone = mainzone;
 	}
 
+	if ( size < 0 || size > zone->size ) {
+		Com_Error( ERR_FATAL, "Z_TagMalloc: bad size %i for the %s zone",
+			size, zone == smallzone ? "small" : "main" );
+	}
+
 #ifdef ZONE_DEBUG
 	allocSize = size;
 #endif
@@ -1795,6 +1800,10 @@ void *Hunk_AllocateTempMemory( int size ) {
 	void		*buf;
 	hunkHeader_t	*hdr;
 
+	if ( size < 0 ) {
+		Com_Error( ERR_DROP, "Hunk_AllocateTempMemory: negative size %i", size );
+	}
+
 	// return a Z_Malloc'd block if the hunk has not been initialized
 	// this allows the config and product id files ( journal files too ) to be loaded
 	// by the file system without redunant routines in the file system utilizing different 
@@ -1805,6 +1814,10 @@ void *Hunk_AllocateTempMemory( int size ) {
 	}
 
 	Hunk_SwapBanks();
+
+	if ( size > Hunk_MemoryRemaining() ) {
+		Com_Error( ERR_DROP, "Hunk_AllocateTempMemory: failed on %i", size );
+	}
 
 	size = PAD(size, sizeof(intptr_t)) + sizeof( hunkHeader_t );
 
