@@ -609,12 +609,11 @@ Destructor for data allocated in a client structure
 void SV_FreeClient(client_t *client)
 {
 #ifdef USE_VOIP
-	int index;
+	int i;
 	
-	for(index = client->queuedVoipIndex; index < client->queuedVoipPackets; index++)
+	for(i = 0; i < client->queuedVoipPackets; i++)
 	{
-		index %= ARRAY_LEN(client->voipPacket);
-		
+		int index = (client->queuedVoipIndex + i) % ARRAY_LEN(client->voipPacket);
 		Z_Free(client->voipPacket[index]);
 	}
 	
