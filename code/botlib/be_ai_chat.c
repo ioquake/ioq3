@@ -1427,6 +1427,8 @@ int StringsMatch(bot_matchpiece_t *pieces, bot_match_t *match)
 		else if (mp->type == MT_VARIABLE)
 		{
 			//Log_Write("MT_VARIABLE");
+			//the offset is stored in a char
+			if (strptr - match->string > SCHAR_MAX) return qfalse;
 			match->variables[mp->variable].offset = strptr - match->string;
 			lastvariable = mp->variable;
 		} //end else if
@@ -2305,7 +2307,7 @@ int BotExpandChatMessage(char *outmessage, char *message, unsigned long mcontext
 					} //end while
 					//step over the trailing escape char
 					if (*msgptr) msgptr++;
-					if (num > MAX_MATCHVARIABLES)
+					if (num < 0 || num >= MAX_MATCHVARIABLES)
 					{
 						botimport.Print(PRT_ERROR, "BotConstructChat: message %s variable %d out of range\n", message, num);
 						return qfalse;
