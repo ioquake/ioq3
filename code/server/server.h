@@ -33,6 +33,8 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 
 #define	MAX_ENT_CLUSTERS	16
 
+#define MAX_QUEUED_MESSAGES	64
+
 #ifdef USE_VOIP
 #define VOIP_QUEUE_LENGTH 64
 
@@ -183,6 +185,7 @@ typedef struct client_s {
 	// buffer them into this queue, and hand them out to netchan as needed
 	netchan_buffer_t *netchan_start_queue;
 	netchan_buffer_t **netchan_end_queue;
+	int				netchan_queue_len;
 
 #ifdef USE_VOIP
 	qboolean hasVoip;
