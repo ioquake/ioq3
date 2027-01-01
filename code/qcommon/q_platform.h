@@ -61,7 +61,7 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 #define idppc_altivec 0
 #endif
 
-#if defined(__sparc__) && !defined(C_ONLY)
+#if defined(__sparc__) && !defined(__arch64__) && !defined(C_ONLY)
 #define idsparc 1
 #else
 #define idsparc 0
